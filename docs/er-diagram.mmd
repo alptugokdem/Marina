@@ -1,0 +1,141 @@
+erDiagram
+    ISKELELER ||--o{ BAGLAMAYERLERI : icerir
+    TEKNESAHIPLERI ||--o{ TEKNELER : sahiptir
+    TEKNELER ||--o{ SOZLESMELER : baglar
+    BAGLAMAYERLERI ||--o{ SOZLESMELER : kiralanir
+    SEZONLAR ||--o{ SOZLESMELER : kapsar
+    SOZLESMELER ||--o{ ODEMELER : tahsilat
+    SOZLESMELER ||--o{ TUKETIMLER : tuketim
+    TEKNELER ||--o{ BAKIMISLERI : bakim
+    BAKIMTURLERI ||--o{ BAKIMISLERI : tur
+    PERSONEL |o--o{ BAKIMISLERI : yapar
+
+    ISKELELER {
+        int IskeleID PK
+        nvarchar IskeleAdi
+        nvarchar Aciklama
+        bit Aktif
+    }
+    BAGLAMAYERLERI {
+        int BaglamaYeriID PK
+        int IskeleID FK
+        nvarchar YerKodu
+        decimal MaksimumBoy
+        decimal GunlukUcret
+        nvarchar Durum
+    }
+    SEZONLAR {
+        int SezonID PK
+        nvarchar SezonAdi
+        date BaslangicTarihi
+        date BitisTarihi
+        bit Aktif
+    }
+    TEKNESAHIPLERI {
+        int SahipID PK
+        nvarchar Ad
+        nvarchar Soyad
+        nvarchar Email
+        nvarchar Telefon
+        nvarchar Sehir
+        datetime2 KayitTarihi
+        bit Aktif
+    }
+    TEKNELER {
+        int TekneID PK
+        int SahipID FK
+        nvarchar TekneAdi
+        nvarchar RuhsatNo
+        nvarchar TekneTipi
+        decimal BoyMetre
+        int UretimYili
+        nvarchar Durum
+        bit Aktif
+    }
+    PERSONEL {
+        int PersonelID PK
+        nvarchar AdSoyad
+        nvarchar Gorev
+        nvarchar Telefon
+        bit Aktif
+    }
+    BAKIMTURLERI {
+        int BakimTuruID PK
+        nvarchar TurAdi
+        decimal BirimFiyat
+        int TahminiSureGun
+        nvarchar Aciklama
+        bit Aktif
+    }
+    SOZLESMELER {
+        int SozlesmeID PK
+        int TekneID FK
+        int BaglamaYeriID FK
+        int SezonID FK
+        datetime2 SozlesmeTarihi
+        date BaslangicTarihi
+        date BitisTarihi
+        decimal Ucret
+        decimal OdenenTutar "Trigger ile hesaplanir"
+        nvarchar Durum
+        nvarchar Notlar
+    }
+    ODEMELER {
+        int OdemeID PK
+        int SozlesmeID FK
+        datetime2 OdemeTarihi
+        decimal Tutar
+        nvarchar OdemeYontemi
+        nvarchar OdemeDurumu
+        nvarchar FaturaNo
+    }
+    BAKIMISLERI {
+        int BakimID PK
+        int TekneID FK
+        int BakimTuruID FK
+        int PersonelID FK
+        date BaslangicTarihi
+        date BitisTarihi
+        decimal Tutar
+        nvarchar Durum
+        nvarchar Aciklama
+        datetime2 OlusturmaTarihi
+    }
+    TUKETIMLER {
+        int TuketimID PK
+        int SozlesmeID FK
+        nvarchar TuketimTuru
+        decimal Miktar
+        decimal BirimFiyat
+        decimal Tutar "PERSISTED = Miktar x BirimFiyat"
+        datetime2 TuketimTarihi
+    }
+    SOZLESMELOG {
+        int LogID PK
+        int SozlesmeID
+        nvarchar IslemTipi
+        nvarchar Aciklama
+        datetime2 DegisimTarihi
+    }
+    ODEMELOG {
+        int LogID PK
+        int OdemeID
+        int SozlesmeID
+        nvarchar IslemTipi
+        nvarchar Aciklama
+        datetime2 DegisimTarihi
+    }
+    BAKIMLOG {
+        int LogID PK
+        int BakimID
+        nvarchar IslemTipi
+        nvarchar Aciklama
+        datetime2 DegisimTarihi
+    }
+    SAHIPLOG {
+        int LogID PK
+        int SahipID
+        nvarchar IslemTipi
+        nvarchar Aciklama
+        datetime2 DegisimTarihi
+    }

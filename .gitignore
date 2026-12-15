@@ -1,0 +1,26 @@
+# Build ciktilari
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.dll
+*.exe
+*.pdb
+*.cache
+
+# Visual Studio kullanici dosyalari
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rsuser
+
+# NuGet / paketler
+packages/
+*.nupkg
+
+# Diger
+*.log
+Thumbs.db
+.DS_Store
