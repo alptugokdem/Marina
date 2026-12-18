@@ -16,7 +16,7 @@ Veritabanında 11 çalışma tablosu ve 4 log tablosu olmak üzere toplam 15 tab
 4. Sözleşmeye bağlı yakıt, su ve elektrik tüketimi kaydı. Tutar, miktar ile birim fiyatın çarpımı olarak veritabanında hesaplanır.
 5. Bakım türleri, bakım işleri ve personel görevlendirmesi. Açık bakım işi olan tekne otomatik olarak "Bakimda" durumuna geçer.
 6. Tekne sahibi silinmek istendiğinde kayıt fiziksel olarak silinmez, `Aktif = 0` yapılır ve log tablosuna yazılır (INSTEAD OF DELETE).
-7. Teknelerin ve bağlama yerlerinin durumları sözleşme ve bakım hareketlerine göre trigger'larla güncellenir.
+7. Teknelerin ve bağlama yerlerinin durumları sözleşme ve bakım hareketlerine göre trigger'larla güncellenir. Tamamlanan bakım işlerinde bitiş tarihi zorunludur.
 8. Özel raporlarla en pahalı bakım türü, en çok ödeme yapan tekne sahibi, aylık tahsilat, iskele doluluk oranı gibi sorgular alınabilir.
 9. C# WinForms arayüzü ile tüm tablolar için listeleme, arama, ekleme, güncelleme ve silme ekranları ve rapor ekranı.
 
@@ -93,8 +93,8 @@ Bunlara ek olarak her tablo için birer `usp_<Tablo>_Getir` prosedürü ve iki i
 
 ## Trigger'lar
 
-- `trg_Sozlesmeler_Insert`, `trg_Sozlesmeler_Update`, `trg_Sozlesmeler_Delete`: Sözleşme hareketlerini SozlesmeLog tablosuna yazar. Tekne boyu bağlama yerinin maksimum boyunu aşamaz (51001). Aynı tekne için (51002) veya aynı bağlama yeri için (51003) tarihleri çakışan ikinci bir aktif sözleşme açılamaz. Ödemesi yapılmış sözleşme iptal edilemez (51004). Bağlama yeri ve tekne durumlarını aktif sözleşmeye göre günceller.
-- `trg_Odemeler_Insert`, `trg_Odemeler_Update`, `trg_Odemeler_Delete`: Ödeme hareketlerini OdemeLog tablosuna yazar. Sözleşmenin ödenen tutarını, durumu "Odendi" olan ödemelerin toplamından yeniden hesaplar. Ödenen toplam sözleşme ücretini aşamaz (51010). İptal edilmiş sözleşmeye ödeme eklenemez veya ödeme "Odendi" yapılamaz (51011).
+- `trg_Sozlesmeler_Insert`, `trg_Sozlesmeler_Update`, `trg_Sozlesmeler_Delete`: Sözleşme hareketlerini SozlesmeLog tablosuna yazar. Tekne boyu bağlama yerinin maksimum boyunu aşamaz (51001). Aynı tekne için (51002) veya aynı bağlama yeri için (51003) tarihleri çakışan ikinci bir aktif sözleşme açılamaz. Ödemesi yapılmış sözleşme iptal edilemez (51004). Sözleşme ücreti ödenen tutarın altına düşürülemez (51010). Bağlama yeri ve tekne durumlarını aktif sözleşmeye göre günceller.
+- `trg_Odemeler_Insert`, `trg_Odemeler_Update`, `trg_Odemeler_Delete`: Ödeme hareketlerini OdemeLog tablosuna yazar. Sözleşmenin ödenen tutarını, durumu "Odendi" olan ödemelerin toplamından yeniden hesaplar. Ödenen toplam sözleşme ücretini aşamaz (51010). İptal edilmiş sözleşmeye ödeme eklenemez, ödeme taşınamaz veya ödeme "Odendi" yapılamaz (51011).
 - `trg_BakimIsleri_Insert`, `trg_BakimIsleri_Update`, `trg_BakimIsleri_Delete`: Bakım hareketlerini BakimLog tablosuna yazar. Açık bakım işi varsa tekneyi "Bakimda", yoksa aktif sözleşmesi varsa "Bagli", o da yoksa "Bosta" durumuna alır.
 - `trg_TekneSahipleri_InsteadOfDelete`: Tekne sahibi silinmek istendiğinde satırı silmez, `Aktif = 0` yapar ve SahipLog tablosuna SOFT_DELETE kaydı yazar.
 

@@ -283,6 +283,12 @@ BEGIN
            AND @Durum <> N'Dolu'
             THROW 50014, N'Aktif sozlesmesi olan baglama yeri yalnizca Dolu durumunda kalabilir.', 1;
 
+        IF EXISTS (SELECT 1 FROM dbo.Sozlesmeler z
+                   JOIN dbo.Tekneler t ON t.TekneID = z.TekneID
+                   WHERE z.BaglamaYeriID = @BaglamaYeriID AND z.Durum = N'Aktif'
+                     AND t.BoyMetre > @MaksimumBoy)
+            THROW 51001, N'Bu baglama yerindeki aktif sozlesmeli teknenin boyu yeni maksimum boyu asiyor.', 1;
+
         UPDATE dbo.BaglamaYerleri
         SET IskeleID    = @IskeleID,
             YerKodu     = LTRIM(RTRIM(@YerKodu)),
@@ -544,6 +550,12 @@ BEGIN
             THROW 50016, N'Tekne boyu 0 ile 80 metre arasinda olmalidir.', 1;
         IF @UretimYili IS NOT NULL AND (@UretimYili < 1950 OR @UretimYili > 2030)
             THROW 50017, N'Uretim yili 1950 ile 2030 arasinda olmalidir.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.Sozlesmeler z
+                   JOIN dbo.BaglamaYerleri b ON b.BaglamaYeriID = z.BaglamaYeriID
+                   WHERE z.TekneID = @TekneID AND z.Durum = N'Aktif'
+                     AND @BoyMetre > b.MaksimumBoy)
+            THROW 51001, N'Tekne boyu, aktif sozlesmesi bulunan baglama yerinin maksimum boyunu asiyor.', 1;
 
         UPDATE dbo.Tekneler
         SET SahipID    = @SahipID,
@@ -915,6 +927,8 @@ BEGIN
             THROW 50012, N'Sozlesme ucreti negatif olamaz.', 1;
         IF @Durum IS NULL OR @Durum NOT IN (N'Aktif', N'Kapali', N'Iptal')
             THROW 50020, N'Gecersiz sozlesme durumu.', 1;
+        IF EXISTS (SELECT 1 FROM dbo.Sozlesmeler WHERE SozlesmeID = @SozlesmeID AND OdenenTutar > @Ucret)
+            THROW 51010, N'Odenen toplam tutar sozlesme ucretini asiyor.', 1;
 
         UPDATE dbo.Sozlesmeler
         SET TekneID         = @TekneID,
@@ -1170,6 +1184,8 @@ BEGIN
             THROW 50024, N'Bakim tutari negatif olamaz.', 1;
         IF @Durum IS NULL OR @Durum NOT IN (N'Planlandi', N'DevamEdiyor', N'Tamamlandi', N'Iptal')
             THROW 50025, N'Gecersiz bakim durumu.', 1;
+        IF @Durum = N'Tamamlandi' AND @BitisTarihi IS NULL
+            THROW 50029, N'Tamamlanan bakim isinin bitis tarihi zorunludur.', 1;
 
         INSERT INTO dbo.BakimIsleri (TekneID, BakimTuruID, PersonelID, BaslangicTarihi, BitisTarihi, Tutar, Durum, Aciklama)
         VALUES (@TekneID, @BakimTuruID, @PersonelID, @BaslangicTarihi, @BitisTarihi, @Tutar, @Durum,
@@ -1214,6 +1230,8 @@ BEGIN
             THROW 50024, N'Bakim tutari negatif olamaz.', 1;
         IF @Durum IS NULL OR @Durum NOT IN (N'Planlandi', N'DevamEdiyor', N'Tamamlandi', N'Iptal')
             THROW 50025, N'Gecersiz bakim durumu.', 1;
+        IF @Durum = N'Tamamlandi' AND @BitisTarihi IS NULL
+            THROW 50029, N'Tamamlanan bakim isinin bitis tarihi zorunludur.', 1;
 
         UPDATE dbo.BakimIsleri
         SET TekneID         = @TekneID,

@@ -163,7 +163,94 @@ BEGIN TRANSACTION;
 IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 GO
 
-PRINT '================ 16) NESNE SAYILARI ================';
+PRINT '================ 17) COKLU SATIRDA CAKISAN AKTIF SOZLESME ENGELI (51002) ================';
+BEGIN TRANSACTION;
+    BEGIN TRY
+        UPDATE dbo.Sozlesmeler
+        SET TekneID = 10, BaglamaYeriID = 8, BaslangicTarihi = '2026-05-15',
+            BitisTarihi = '2026-09-15', Durum = N'Aktif'
+        WHERE SozlesmeID IN (4, 6);
+        PRINT N'HATA: coklu guncellemede cakisma engellenmedi!';
+    END TRY
+    BEGIN CATCH
+        PRINT N'Beklenen hata yakalandi: ' + ERROR_MESSAGE();
+    END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+GO
+
+PRINT '================ 18) SOZLESME UCRETI ODENEN TUTARIN ALTINA DUSURULEMEZ (51010) ================';
+BEGIN TRANSACTION;
+    BEGIN TRY
+        EXEC dbo.usp_Sozlesmeler_Guncelle
+            @SozlesmeID = 9, @TekneID = 7, @BaglamaYeriID = 11, @SezonID = 3,
+            @BaslangicTarihi = '2026-10-01', @BitisTarihi = '2027-03-31',
+            @Ucret = 10000.00, @Durum = N'Aktif', @Notlar = N'Ozel yelkenli baglama';
+        PRINT N'HATA: odenen tutarin altina ucret dusurulebildi!';
+    END TRY
+    BEGIN CATCH
+        PRINT N'Beklenen hata yakalandi: ' + ERROR_MESSAGE();
+    END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+GO
+
+PRINT '================ 19) IPTAL SOZLESMEYE ODEME TASINAMAZ (51011) ================';
+BEGIN TRANSACTION;
+    BEGIN TRY
+        EXEC dbo.usp_Odemeler_Guncelle
+            @OdemeID = 26, @SozlesmeID = 4, @Tutar = 26000.00,
+            @OdemeYontemi = N'Havale', @OdemeDurumu = N'Bekliyor';
+        PRINT N'HATA: iptal sozlesmeye odeme tasinabildi!';
+    END TRY
+    BEGIN CATCH
+        PRINT N'Beklenen hata yakalandi: ' + ERROR_MESSAGE();
+    END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+GO
+
+PRINT '================ 20) AKTIF SOZLESMELI YERIN MAKSIMUM BOYU DUSURULEMEZ (51001) ================';
+BEGIN TRANSACTION;
+    BEGIN TRY
+        EXEC dbo.usp_BaglamaYerleri_Guncelle
+            @BaglamaYeriID = 1, @IskeleID = 1, @YerKodu = N'M-01',
+            @MaksimumBoy = 5.00, @GunlukUcret = 650.00, @Durum = N'Dolu';
+        PRINT N'HATA: aktif sozlesmeli teknenin boyundan kucuk maksimum boy verilebildi!';
+    END TRY
+    BEGIN CATCH
+        PRINT N'Beklenen hata yakalandi: ' + ERROR_MESSAGE();
+    END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+GO
+
+PRINT '================ 21) AKTIF SOZLESMELI TEKNENIN BOYU BUYUTULEMEZ (51001) ================';
+BEGIN TRANSACTION;
+    BEGIN TRY
+        EXEC dbo.usp_Tekneler_Guncelle
+            @TekneID = 1, @SahipID = 1, @TekneAdi = N'Mavi Ruzgar', @RuhsatNo = N'TR-34-1001',
+            @TekneTipi = N'Yelkenli', @BoyMetre = 30.00, @UretimYili = 2015, @Aktif = 1;
+        PRINT N'HATA: aktif sozlesmeli baglama yerinin maksimum boyunu asan tekne boyu verilebildi!';
+    END TRY
+    BEGIN CATCH
+        PRINT N'Beklenen hata yakalandi: ' + ERROR_MESSAGE();
+    END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+GO
+
+PRINT '================ 22) TAMAMLANAN BAKIMDA BITIS TARIHI ZORUNLU (50029) ================';
+BEGIN TRANSACTION;
+    BEGIN TRY
+        EXEC dbo.usp_BakimIsleri_Guncelle
+            @BakimID = 7, @TekneID = 10, @BakimTuruID = 3, @PersonelID = 4,
+            @BaslangicTarihi = '2026-12-14', @BitisTarihi = NULL, @Tutar = 6500.00,
+            @Durum = N'Tamamlandi', @Aciklama = NULL;
+        PRINT N'HATA: bitis tarihi olmadan bakim Tamamlandi yapilabildi!';
+    END TRY
+    BEGIN CATCH
+        PRINT N'Beklenen hata yakalandi: ' + ERROR_MESSAGE();
+    END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+GO
+
+PRINT '================ 23) NESNE SAYILARI ================';
 SELECT 'Tablo' AS Nesne, COUNT(*) AS Adet FROM sys.tables WHERE is_ms_shipped = 0 AND schema_id = SCHEMA_ID('dbo')
 UNION ALL
 SELECT 'Stored Procedure', COUNT(*) FROM sys.procedures WHERE is_ms_shipped = 0 AND schema_id = SCHEMA_ID('dbo')

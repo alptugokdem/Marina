@@ -172,6 +172,7 @@ CREATE TABLE dbo.Sozlesmeler (
     CONSTRAINT FK_Sozlesmeler_Sezon FOREIGN KEY (SezonID) REFERENCES dbo.Sezonlar (SezonID),
     CONSTRAINT CK_Sozlesmeler_Ucret CHECK (Ucret >= 0),
     CONSTRAINT CK_Sozlesmeler_Odenen CHECK (OdenenTutar >= 0),
+    CONSTRAINT CK_Sozlesmeler_OdenenUcret CHECK (OdenenTutar <= Ucret),
     CONSTRAINT CK_Sozlesmeler_Tarih CHECK (BitisTarihi >= BaslangicTarihi),
     CONSTRAINT CK_Sozlesmeler_Durum CHECK (Durum IN (N'Aktif', N'Kapali', N'Iptal'))
 );
@@ -217,7 +218,8 @@ CREATE TABLE dbo.BakimIsleri (
     CONSTRAINT FK_BakimIsleri_Personel FOREIGN KEY (PersonelID) REFERENCES dbo.Personel (PersonelID),
     CONSTRAINT CK_BakimIsleri_Tutar CHECK (Tutar >= 0),
     CONSTRAINT CK_BakimIsleri_Tarih CHECK (BitisTarihi IS NULL OR BitisTarihi >= BaslangicTarihi),
-    CONSTRAINT CK_BakimIsleri_Durum CHECK (Durum IN (N'Planlandi', N'DevamEdiyor', N'Tamamlandi', N'Iptal'))
+    CONSTRAINT CK_BakimIsleri_Durum CHECK (Durum IN (N'Planlandi', N'DevamEdiyor', N'Tamamlandi', N'Iptal')),
+    CONSTRAINT CK_BakimIsleri_TamamBitis CHECK (Durum <> N'Tamamlandi' OR BitisTarihi IS NOT NULL)
 );
 GO
 

@@ -7,10 +7,12 @@
           - Tekne boyu <= baglama yeri maksimum boyu
           - Ayni tekne / baglama yeri icin aktif sozlesme tarih cakismasi engeli
           - Odendi odemesi olan sozlesme iptal edilemez
+          - Sozlesme ucreti odenen tutarin altina dusurulemez
      4-6) Odemeler        : INSERT / UPDATE / DELETE
           - OdemeLog'a denetim kaydi
           - Sozlesmeler.OdenenTutar = Odendi odemelerin toplami
           - Sozlesme ucretini asan odeme engeli
+          - Iptal sozlesmeye odeme eklenemez / tasinamaz / Odendi yapilamaz
      7-9) BakimIsleri     : INSERT / UPDATE / DELETE
           - BakimLog'a denetim kaydi
           - Acik bakim isi olan tekne Bakimda, aktif sozlesmesi olan Bagli, digerleri Bosta
@@ -134,13 +136,13 @@ BEGIN
         THROW 51001, N'Tekne boyu baglama yerinin maksimum boyunu asiyor.', 1;
     END
 
-    /* Ayni tekne icin aktif sozlesme cakismasi (guncellenen satirlar haric) */
+    /* Ayni tekne icin aktif sozlesme cakismasi (guncellenen diger satirlar dahil) */
     IF EXISTS (
         SELECT 1
         FROM inserted i
         JOIN dbo.Sozlesmeler z ON z.TekneID = i.TekneID AND z.Durum = N'Aktif'
         WHERE i.Durum = N'Aktif'
-          AND z.SozlesmeID NOT IN (SELECT SozlesmeID FROM inserted)
+          AND z.SozlesmeID <> i.SozlesmeID
           AND z.BaslangicTarihi <= i.BitisTarihi
           AND i.BaslangicTarihi <= z.BitisTarihi
     )
@@ -149,13 +151,13 @@ BEGIN
         THROW 51002, N'Bu tekne icin tarihleri cakisan baska bir aktif sozlesme var.', 1;
     END
 
-    /* Ayni baglama yeri icin aktif sozlesme cakismasi */
+    /* Ayni baglama yeri icin aktif sozlesme cakismasi (guncellenen diger satirlar dahil) */
     IF EXISTS (
         SELECT 1
         FROM inserted i
         JOIN dbo.Sozlesmeler z ON z.BaglamaYeriID = i.BaglamaYeriID AND z.Durum = N'Aktif'
         WHERE i.Durum = N'Aktif'
-          AND z.SozlesmeID NOT IN (SELECT SozlesmeID FROM inserted)
+          AND z.SozlesmeID <> i.SozlesmeID
           AND z.BaslangicTarihi <= i.BitisTarihi
           AND i.BaslangicTarihi <= z.BitisTarihi
     )
@@ -177,6 +179,13 @@ BEGIN
     BEGIN
         ROLLBACK TRANSACTION;
         THROW 51004, N'Odendi odemesi bulunan sozlesme iptal edilemez; once odemeyi Iade yapin.', 1;
+    END
+
+    /* Sozlesme ucreti, odenmis tutarin altina dusurulemez */
+    IF EXISTS (SELECT 1 FROM inserted WHERE OdenenTutar > Ucret)
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 51010, N'Odenen toplam tutar sozlesme ucretini asiyor.', 1;
     END
 
     INSERT INTO dbo.SozlesmeLog (SozlesmeID, IslemTipi, Aciklama)
@@ -314,16 +323,18 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    /* Iptal sozlesmede Odendi durumuna alinamaz */
+    /* Iptal edilmis sozlesmeye odeme tasinamaz veya Odendi yapilamaz */
     IF EXISTS (
         SELECT 1
         FROM inserted i
+        JOIN deleted d ON d.OdemeID = i.OdemeID
         JOIN dbo.Sozlesmeler z ON z.SozlesmeID = i.SozlesmeID
-        WHERE z.Durum = N'Iptal' AND i.OdemeDurumu = N'Odendi'
+        WHERE z.Durum = N'Iptal'
+          AND (i.OdemeDurumu = N'Odendi' OR i.SozlesmeID <> d.SozlesmeID)
     )
     BEGIN
         ROLLBACK TRANSACTION;
-        THROW 51011, N'Iptal edilmis sozlesmenin odemesi Odendi yapilamaz.', 1;
+        THROW 51011, N'Iptal edilmis sozlesmeye odeme tasinamaz veya odeme Odendi yapilamaz.', 1;
     END
 
     /* Odenen toplam, sozlesme ucretini asamaz (yeni sozlesme hedefi uzerinden) */
