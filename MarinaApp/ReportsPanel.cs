@@ -142,10 +142,12 @@ namespace MarinaApp
                     kv.Value.BackColor = active ? Ui.Primary : Color.White;
                     kv.Value.ForeColor = active ? Color.White : Ui.TextDark;
                     kv.Value.FlatAppearance.BorderSize = active ? 0 : 1;
+                    kv.Value.FlatAppearance.MouseOverBackColor = active ? Ui.Primary : Color.FromArgb(240, 253, 250);
                 }
 
                 DataTable data = DbHelper.GetTable(proc);
                 _grid.DataSource = data;
+                ReplaceCheckBoxColumns();
                 ApplyFormatting();
                 _lblStatus.Text = title + "  |  " + data.Rows.Count + " satır  |  " + proc;
             }
@@ -194,6 +196,30 @@ namespace MarinaApp
             {
                 e.Value = Convert.ToDecimal(value).ToString("N2", Tr);
                 e.FormattingApplied = true;
+            }
+        }
+
+        /* CheckBox sütunları metin olarak ("Aktif"/"Pasif") gösterilebilmesi için
+           aynı ada sahip metin sütunlarıyla değiştirilir. Aksi halde CellFormatting
+           içinde bool sütuna string yazılınca FormatException oluşur. */
+        private void ReplaceCheckBoxColumns()
+        {
+            for (int i = _grid.Columns.Count - 1; i >= 0; i--)
+            {
+                var old = _grid.Columns[i] as DataGridViewCheckBoxColumn;
+                if (old == null) continue;
+
+                var textCol = new DataGridViewTextBoxColumn
+                {
+                    Name = old.Name,
+                    HeaderText = old.HeaderText,
+                    DataPropertyName = old.DataPropertyName,
+                    ReadOnly = true,
+                    Visible = true,
+                    SortMode = DataGridViewColumnSortMode.NotSortable
+                };
+                _grid.Columns.RemoveAt(i);
+                _grid.Columns.Insert(i, textCol);
             }
         }
 
