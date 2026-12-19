@@ -21,6 +21,7 @@ namespace MarinaApp
         private readonly Button _btnEdit;
         private readonly Button _btnDelete;
         private readonly Button _btnNew;
+        private readonly Button _btnSozlesme;
         private readonly Panel _header = new Panel();
         private readonly Panel _toolbar = new Panel();
 
@@ -73,6 +74,16 @@ namespace MarinaApp
             };
             _header.Controls.Add(_lblTitle);
             _header.Controls.Add(subtitle);
+
+            /* Sözleşme + ilk ödeme tek transaction'da usp_Sozlesme_Olustur ile oluşturulur. */
+            if (def.Key == "sozlesmeler")
+            {
+                _btnSozlesme = Ui.MakeButton("Sözleşme Oluştur", Ui.Primary, 170);
+                _btnSozlesme.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                _btnSozlesme.Location = new Point(_header.Width - _btnSozlesme.Width - 4, 8);
+                _btnSozlesme.Click += (s, e) => CreateContract();
+                _header.Controls.Add(_btnSozlesme);
+            }
 
             /* -------- Araç çubuğu -------- */
             _toolbar.Dock = DockStyle.Top;
@@ -388,6 +399,27 @@ namespace MarinaApp
             catch { return null; }
             if (cell == null || cell.Value == null || cell.Value == DBNull.Value) return null;
             return Convert.ToInt32(cell.Value);
+        }
+
+        private void CreateContract()
+        {
+            try
+            {
+                using (var dlg = new SozlesmeOlusturDialog())
+                {
+                    if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
+                    LoadData();
+                    string info = "Sözleşme #" + dlg.CreatedSozlesmeID + " oluşturuldu";
+                    if (dlg.CreatedOdemeID.HasValue)
+                        info += "  |  ilk ödeme #" + dlg.CreatedOdemeID.Value;
+                    _lblStatus.Text = info + "  |  usp_Sozlesme_Olustur";
+                }
+            }
+            catch (SqlException ex)
+            {
+                MessageBox.Show(FindForm(), "Sözleşme ekranı açılamadı:\n\n" + ex.Message, "MarinaDB",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void NewRecord()

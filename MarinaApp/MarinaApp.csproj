@@ -49,6 +49,7 @@
     <Compile Include="DbHelper.cs" />
     <Compile Include="CrudDialog.cs" />
     <Compile Include="CrudScreen.cs" />
+    <Compile Include="SozlesmeOlusturDialog.cs" />
     <Compile Include="DashboardPanel.cs" />
     <Compile Include="ReportsPanel.cs" />
     <Compile Include="MainForm.cs" />
