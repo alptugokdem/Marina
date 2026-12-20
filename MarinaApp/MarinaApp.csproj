@@ -50,6 +50,7 @@
     <Compile Include="CrudDialog.cs" />
     <Compile Include="CrudScreen.cs" />
     <Compile Include="SozlesmeOlusturDialog.cs" />
+    <Compile Include="BakimTamamlaDialog.cs" />
     <Compile Include="DashboardPanel.cs" />
     <Compile Include="ReportsPanel.cs" />
     <Compile Include="MainForm.cs" />

@@ -22,6 +22,7 @@ namespace MarinaApp
         private readonly Button _btnDelete;
         private readonly Button _btnNew;
         private readonly Button _btnSozlesme;
+        private readonly Button _btnBakimTamamla;
         private readonly Panel _header = new Panel();
         private readonly Panel _toolbar = new Panel();
 
@@ -83,6 +84,16 @@ namespace MarinaApp
                 _btnSozlesme.Location = new Point(_header.Width - _btnSozlesme.Width - 4, 8);
                 _btnSozlesme.Click += (s, e) => CreateContract();
                 _header.Controls.Add(_btnSozlesme);
+            }
+            else if (def.Key == "bakimisleri")
+            {
+                _btnBakimTamamla = Ui.MakeButton("Bakımı Tamamla", Ui.Primary, 170);
+                _btnBakimTamamla.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                _btnBakimTamamla.Location = new Point(_header.Width - _btnBakimTamamla.Width - 4, 8);
+                _btnBakimTamamla.Enabled = false;
+                _btnBakimTamamla.BackColor = Color.FromArgb(203, 213, 225);
+                _btnBakimTamamla.Click += (s, e) => CompleteMaintenance();
+                _header.Controls.Add(_btnBakimTamamla);
             }
 
             /* -------- Araç çubuğu -------- */
@@ -205,6 +216,14 @@ namespace MarinaApp
             {
                 _btnEdit.BackColor = Ui.Warning;
                 _btnDelete.BackColor = Ui.Danger;
+            }
+
+            if (_btnBakimTamamla != null)
+            {
+                string durum = Convert.ToString(SelectedCell("Durum"));
+                bool acik = durum == "Planlandi" || durum == "DevamEdiyor";
+                _btnBakimTamamla.Enabled = acik;
+                _btnBakimTamamla.BackColor = acik ? Ui.Primary : Color.FromArgb(203, 213, 225);
             }
         }
 
@@ -401,6 +420,13 @@ namespace MarinaApp
             return Convert.ToInt32(cell.Value);
         }
 
+        private object SelectedCell(string columnName)
+        {
+            if (_grid.CurrentRow == null) return null;
+            try { return _grid.CurrentRow.Cells[columnName].Value; }
+            catch { return null; }
+        }
+
         private void CreateContract()
         {
             try
@@ -418,6 +444,37 @@ namespace MarinaApp
             catch (SqlException ex)
             {
                 MessageBox.Show(FindForm(), "Sözleşme ekranı açılamadı:\n\n" + ex.Message, "MarinaDB",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void CompleteMaintenance()
+        {
+            int? key = SelectedKey();
+            if (!key.HasValue) return;
+
+            string ozet = "Bakım #" + key.Value;
+            object tekne = SelectedCell("TekneAdi");
+            object tur = SelectedCell("BakimTuruAdi");
+            if (tekne != null && tekne != DBNull.Value) ozet += "  |  " + tekne;
+            if (tur != null && tur != DBNull.Value) ozet += " - " + tur;
+
+            DateTime baslangic = DateTime.Today;
+            object bas = SelectedCell("BaslangicTarihi");
+            if (bas != null && bas != DBNull.Value) baslangic = Convert.ToDateTime(bas);
+
+            try
+            {
+                using (var dlg = new BakimTamamlaDialog(key.Value, ozet, baslangic))
+                {
+                    if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
+                    LoadData();
+                    _lblStatus.Text = "Bakım #" + key.Value + " tamamlandı  |  usp_BakimIsleri_Tamamla";
+                }
+            }
+            catch (SqlException ex)
+            {
+                MessageBox.Show(FindForm(), "Bakım tamamlama ekranı açılamadı:\n\n" + ex.Message, "MarinaDB",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
