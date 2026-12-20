@@ -14,10 +14,10 @@ Veritabanında 11 çalışma tablosu ve 4 log tablosu olmak üzere toplam 15 tab
 2. Sezonluk sözleşme oluşturma; istenirse ilk ödeme aynı anda tek transaction içinde eklenir.
 3. Sözleşmelere ödeme ekleme, güncelleme, silme ve iade işlemleri. Fatura numarası boş bırakılırsa `FTR-YYYYMMDD-XXXXXX` biçiminde otomatik üretilir.
 4. Sözleşmeye bağlı yakıt, su ve elektrik tüketimi kaydı. Tutar, miktar ile birim fiyatın çarpımı olarak veritabanında hesaplanır.
-5. Bakım türleri, bakım işleri ve personel görevlendirmesi. Açık bakım işi olan tekne otomatik olarak "Bakimda" durumuna geçer.
+5. Bakım türleri, bakım işleri ve personel görevlendirmesi. Açık bakım işi olan tekne otomatik olarak "Bakimda" durumuna geçer. Bakım İşleri ekranındaki "Bakımı Tamamla" butonu ile iş, bitiş tarihi seçilerek Tamamlandı yapılır.
 6. Tekne sahibi silinmek istendiğinde kayıt fiziksel olarak silinmez, `Aktif = 0` yapılır ve log tablosuna yazılır (INSTEAD OF DELETE).
 7. Teknelerin ve bağlama yerlerinin durumları sözleşme ve bakım hareketlerine göre trigger'larla güncellenir. Tamamlanan bakım işlerinde bitiş tarihi zorunludur.
-8. Özel raporlarla en pahalı bakım türü, en çok ödeme yapan tekne sahibi, aylık tahsilat, iskele doluluk oranı gibi sorgular alınabilir.
+8. Özel raporlarla en pahalı bakım türü, en çok ödeme yapan tekne sahibi, aylık tahsilat, iskele doluluk oranı gibi sorgular alınabilir. Rapor ekranındaki "Dışa Aktar (CSV)" butonu ile açık rapor, noktalı virgülle ayrılmış CSV dosyası olarak kaydedilir.
 9. C# WinForms arayüzü ile tüm tablolar için listeleme, arama, ekleme, güncelleme ve silme ekranları ve rapor ekranı.
 
 ## Tablolar
