@@ -4,6 +4,8 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Globalization;
+using System.IO;
+using System.Text;
 using System.Windows.Forms;
 
 namespace MarinaApp
@@ -15,6 +17,7 @@ namespace MarinaApp
         private readonly Label _lblStatus = new Label();
         private readonly Dictionary<string, Button> _buttons = new Dictionary<string, Button>();
         private string _currentProc;
+        private string _currentTitle;
 
         private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
@@ -77,6 +80,13 @@ namespace MarinaApp
                 Location = new Point(2, 36)
             });
 
+            /* Aktif raporun tablosu CSV olarak kaydedilir (Excel'de Türkçe karakterler bozulmasın diye UTF-8 BOM). */
+            var btnExport = Ui.MakeButton("Dışa Aktar (CSV)", Color.FromArgb(100, 116, 139), 160);
+            btnExport.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnExport.Location = new Point(header.Width - btnExport.Width - 4, 8);
+            btnExport.Click += (s, e) => ExportCsv();
+            header.Controls.Add(btnExport);
+
             var buttonPanel = new FlowLayoutPanel
             {
                 Dock = DockStyle.Top,
@@ -136,6 +146,7 @@ namespace MarinaApp
             {
                 Cursor = Cursors.WaitCursor;
                 _currentProc = proc;
+                _currentTitle = title;
                 foreach (var kv in _buttons)
                 {
                     bool active = kv.Key == proc;
@@ -160,6 +171,81 @@ namespace MarinaApp
             {
                 Cursor = Cursors.Default;
             }
+        }
+
+        /* Aktif raporu noktalı virgülle ayrılmış CSV olarak kaydeder.
+           Dosya UTF-8 BOM ile yazılır; Excel Türkçe karakterleri doğru gösterir. */
+        private void ExportCsv()
+        {
+            var data = _grid.DataSource as DataTable;
+            if (data == null || data.Rows.Count == 0)
+            {
+                MessageBox.Show(FindForm(), "Dışa aktarılacak rapor bulunmuyor.", "MarinaDB",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using (var dialog = new SaveFileDialog())
+            {
+                dialog.Title = "Raporu CSV olarak kaydet";
+                dialog.Filter = "CSV dosyası (*.csv)|*.csv";
+                dialog.FileName = FileNameFor(_currentTitle);
+                if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+
+                try
+                {
+                    var sb = new StringBuilder();
+
+                    bool firstColumn = true;
+                    foreach (DataGridViewColumn column in _grid.Columns)
+                    {
+                        if (!column.Visible) continue;
+                        if (!firstColumn) sb.Append(';');
+                        firstColumn = false;
+                        sb.Append(Quote(column.HeaderText));
+                    }
+                    sb.AppendLine();
+
+                    foreach (DataGridViewRow row in _grid.Rows)
+                    {
+                        if (row.IsNewRow) continue;
+                        firstColumn = true;
+                        foreach (DataGridViewColumn column in _grid.Columns)
+                        {
+                            if (!column.Visible) continue;
+                            if (!firstColumn) sb.Append(';');
+                            firstColumn = false;
+                            object value = row.Cells[column.Index].FormattedValue;
+                            sb.Append(Quote(Convert.ToString(value, Tr)));
+                        }
+                        sb.AppendLine();
+                    }
+
+                    File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(true));
+                    _lblStatus.Text = "Dışa aktarıldı: " + Path.GetFileName(dialog.FileName) +
+                                      "  |  " + data.Rows.Count + " satır";
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(FindForm(), "Dosya kaydedilemedi:\n\n" + ex.Message, "MarinaDB",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private static string FileNameFor(string title)
+        {
+            string name = string.IsNullOrWhiteSpace(title) ? "rapor" : title.Trim();
+            foreach (char ch in Path.GetInvalidFileNameChars())
+                name = name.Replace(ch, '-');
+            return name + " " + DateTime.Now.ToString("yyyy-MM-dd") + ".csv";
+        }
+
+        private static string Quote(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            if (value.IndexOfAny(new[] { ';', '"', '\n', '\r' }) < 0) return value;
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
 
         private void Grid_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
