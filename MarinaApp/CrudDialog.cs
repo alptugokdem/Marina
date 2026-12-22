@@ -18,6 +18,7 @@ namespace MarinaApp
         private readonly bool _isEdit;
         private readonly DataRow _row;
         private readonly Dictionary<string, Control> _inputs = new Dictionary<string, Control>();
+        private readonly string _keyText = string.Empty;
 
         public CrudDialog(TableDef def, DataRow row, bool isEdit)
         {
@@ -25,7 +26,15 @@ namespace MarinaApp
             _isEdit = isEdit;
             _row = row;
 
-            Text = (_isEdit ? "Kayıt Düzenle" : "Yeni Kayıt") + " - " + def.Title;
+            /* Düzenlenen kaydın numarası başlıkta gösterilir; kayıt Getir prosedüründen gelir. */
+            if (_isEdit && row != null && row.Table.Columns.Contains(def.KeyField))
+            {
+                object keyValue = row[def.KeyField];
+                if (keyValue != null && keyValue != DBNull.Value)
+                    _keyText = " #" + Convert.ToString(keyValue);
+            }
+
+            Text = (_isEdit ? "Kayıt Düzenle" : "Yeni Kayıt") + " - " + def.Title + _keyText;
             Font = new Font("Segoe UI", 9.5f);
             BackColor = Color.White;
             StartPosition = FormStartPosition.CenterParent;
@@ -43,7 +52,7 @@ namespace MarinaApp
             var header = new Panel { Dock = DockStyle.Top, Height = 78, BackColor = Ui.SidebarBg };
             header.Controls.Add(new Label
             {
-                Text = (_isEdit ? "Kaydı Düzenle" : "Yeni Kayıt Ekle"),
+                Text = (_isEdit ? "Kaydı Düzenle" : "Yeni Kayıt Ekle") + _keyText,
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 14f, FontStyle.Bold),
                 AutoSize = true,
@@ -51,7 +60,8 @@ namespace MarinaApp
             });
             header.Controls.Add(new Label
             {
-                Text = _def.Title + "  |  " + (_isEdit ? _def.UpdateProc : _def.InsertProc),
+                Text = _def.Title + "  |  " +
+                       (_isEdit ? _def.GetProc + " → " + _def.UpdateProc : _def.InsertProc),
                 ForeColor = Color.FromArgb(148, 163, 184),
                 Font = new Font("Segoe UI", 9f),
                 AutoSize = true,
@@ -77,6 +87,7 @@ namespace MarinaApp
 
             footer.Controls.Add(btnCancel);
             footer.Controls.Add(btnSave);
+            CancelButton = btnCancel;
 
             var table = new TableLayoutPanel
             {

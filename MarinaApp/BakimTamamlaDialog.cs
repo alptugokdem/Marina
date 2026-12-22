@@ -65,6 +65,7 @@ namespace MarinaApp
 
             footer.Controls.Add(btnCancel);
             footer.Controls.Add(btnSave);
+            CancelButton = btnCancel;
 
             var body = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(24, 16, 24, 8) };
 

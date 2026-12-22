@@ -95,6 +95,7 @@ namespace MarinaApp
 
             footer.Controls.Add(btnCancel);
             footer.Controls.Add(btnSave);
+            CancelButton = btnCancel;
 
             var table = new TableLayoutPanel
             {
